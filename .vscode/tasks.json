@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ninja: build cable_type_tests",
+      "type": "shell",
+      "command": "ninja cable_type_tests",
+      "options": {
+        "cwd": "${workspaceFolder}/build-debug"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared"
+      },
+      "problemMatcher": ["$gcc"]
+    }
+  ]
+}
