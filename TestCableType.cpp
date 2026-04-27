@@ -25,7 +25,8 @@ const std::string BASE = "http://reelsense.io";
 // When we POST a valid CableType,
 // the server should reply with 201 Created.
 // ───────────────────────────────────────────────────────────
-TEST_CASE("POST valid CableType returns 200") {
+TEST_CASE("POST valid CableType returns 200") 
+{
 
     // STEP 1 — ARRANGE
     MockHttp       mock;
@@ -54,7 +55,8 @@ TEST_CASE("POST valid CableType returns 200") {
 // When the identifier field is blank,
 // the server should reply with 400 Bad Request.
 // ───────────────────────────────────────────────────────────
-TEST_CASE("POST with empty identifier returns 400") {
+TEST_CASE("POST with empty identifier returns 400") 
+{
 
     // STEP 1 — ARRANGE
     MockHttp        mock;
@@ -84,7 +86,8 @@ TEST_CASE("POST with empty identifier returns 400") {
 // A cable must have at least 1 conductor.
 // Sending 0 should return 400.
 // ───────────────────────────────────────────────────────────
-TEST_CASE("POST with zero conductors returns 400") {
+TEST_CASE("POST with zero conductors returns 400") 
+{
 
     // STEP 1 — ARRANGE
     MockHttp        mock;
@@ -106,7 +109,8 @@ TEST_CASE("POST with zero conductors returns 400") {
     CHECK( result.status == 400 );
 }
 
-TEST_CASE("GET existing CableType returns 200") {
+TEST_CASE("GET existing CableType returns 200") 
+{
  
     // ARRANGE
     MockHttp        mock;
@@ -129,7 +133,8 @@ TEST_CASE("GET existing CableType returns 200") {
     CHECK( result.status == 200 );
 }
  
-TEST_CASE("GET returns the correct cable data in body") {
+TEST_CASE("GET returns the correct cable data in body") 
+{
  
     // ARRANGE
     MockHttp        mock;
@@ -146,7 +151,8 @@ TEST_CASE("GET returns the correct cable data in body") {
     CHECK( result.body.find("CT-XLPE-3x240") != std::string::npos );
 }
  
-TEST_CASE("GET uses the correct URL with the id") {
+TEST_CASE("GET uses the correct URL with the id") 
+{
  
     // ARRANGE
     MockHttp        mock;
@@ -163,7 +169,8 @@ TEST_CASE("GET uses the correct URL with the id") {
     CHECK( mock.lastUrl()    == BASE + "/cable/type/CT-001" );
 }
  
-TEST_CASE("GET non-existent CableType returns 404") {
+TEST_CASE("GET non-existent CableType returns 404") 
+{
  
     // ARRANGE
     MockHttp        mock;
@@ -181,7 +188,8 @@ TEST_CASE("GET non-existent CableType returns 404") {
     CHECK( result.body.find("not found") != std::string::npos );
 }
  
-TEST_CASE("GET sends no request body") {
+TEST_CASE("GET sends no request body") 
+{
  
     // GET must never send a body — the server would reject it.
     // ARRANGE
@@ -196,4 +204,110 @@ TEST_CASE("GET sends no request body") {
  
     // ASSERT — lastBody() must be empty for a GET
     CHECK( mock.lastBody() == "" );
+}
+
+TEST_CASE("PUT updates CableType and returns 200") 
+{
+
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+
+    mock.willReturn(
+        "PUT", BASE + "/cable/type/CT-001",
+        200,
+        R"({ "id": "CT-001", "identifier": "UPDATED" })"
+    );
+
+    CableType cable = validCableType();
+    cable.identifier = "UPDATED";
+
+    // ACT
+    Response result = client.update("CT-001", cable);
+
+    // ASSERT
+    CHECK(result.status == 200);
+}
+
+TEST_CASE("PUT uses correct URL and method") 
+{
+
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+
+    mock.willReturn(
+        "PUT", BASE + "/cable/type/CT-001",
+        200, "{}"
+    );
+
+    CableType cable = validCableType();
+
+    // ACT
+    client.update("CT-001", cable);
+
+    // ASSERT
+    CHECK(mock.lastMethod() == "PUT");
+    CHECK(mock.lastUrl() == BASE + "/cable/type/CT-001");
+}
+
+TEST_CASE("DELETE removes CableType and returns 200") 
+{
+
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+
+    mock.willReturn(
+        "DELETE", BASE + "/cable/type/CT-001",
+        200,
+        R"({ "message": "deleted" })"
+    );
+
+    // ACT
+    Response result = client.remove("CT-001");
+
+    // ASSERT
+    CHECK(result.status == 200);
+}
+
+TEST_CASE("DELETE uses correct URL and sends no body") 
+{
+
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+
+    mock.willReturn(
+        "DELETE", BASE + "/cable/type/CT-001",
+        200, "{}"
+    );
+
+    // ACT
+    client.remove("CT-001");
+
+    // ASSERT
+    CHECK(mock.lastMethod() == "DELETE");
+    CHECK(mock.lastUrl() == BASE + "/cable/type/CT-001");
+    CHECK(mock.lastBody() == "");
+}
+
+TEST_CASE("DELETE non-existent CableType returns 404") 
+{
+
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+
+    mock.willReturn(
+        "DELETE", BASE + "/cable/type/DOES-NOT-EXIST",
+        404,
+        R"({ "error": "not found" })"
+    );
+
+    // ACT
+    Response result = client.remove("DOES-NOT-EXIST");
+
+    // ASSERT
+    CHECK(result.status == 404);
 }

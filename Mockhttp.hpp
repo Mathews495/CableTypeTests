@@ -8,7 +8,8 @@
 //   • a status code (200, 201, 400, …)
 //   • a body string (JSON text)
 // ─────────────────────────────────────────────
-struct Response {
+struct Response 
+{
     int         status;
     std::string body;
 };
@@ -28,13 +29,15 @@ public:
     // Register a fixed reply for a URL
     // Example:
     //   mock.willReturn("/cable/type", 201, "{\"id\":\"123\"}");
-    void willReturn(const std::string& method, const std::string& url, int status, const std::string& body) {
+    void willReturn(const std::string& method, const std::string& url, int status, const std::string& body) 
+    {
         replies_[method + " " + url] = { status, body };
     }
 
     // Simulate a POST request.
     // Saves what was sent, then returns the registered reply.
-    Response post(const std::string& url, const std::string& body) {
+    Response post(const std::string& url, const std::string& body) 
+    {
         lastMethod_ = "POST";
         lastUrl_  = url;
         lastBody_ = body;
@@ -51,7 +54,8 @@ public:
 
     // Simulate a GET request.
     // GET has no body — just a URL.
-    Response get(const std::string& url) {
+    Response get(const std::string& url) 
+    {
         lastMethod_ = "GET";
         lastUrl_    = url;
         lastBody_   = "";       // GET sends no body
@@ -64,6 +68,36 @@ public:
         return { 404, "{\"error\":\"No reply for GET " + url + "\"}" };
     }
 
+    // Simulate a PUT request.
+    Response put(const std::string& url, const std::string& body) 
+    {
+        lastMethod_ = "PUT";
+        lastUrl_    = url;
+        lastBody_   = body;
+        callCount_++;
+
+        const std::string key = "PUT " + url;
+        if (replies_.count(key))
+            return replies_[key];
+
+        return { 404, "{\"error\":\"No reply for PUT " + url + "\"}" };
+    }
+
+    // Simulate a DELETE request.
+    Response del(const std::string& url) 
+    {
+        lastMethod_ = "DELETE";
+        lastUrl_    = url;
+        lastBody_   = "";   // DELETE usually has no body
+        callCount_++;
+
+        const std::string key = "DELETE " + url;
+        if (replies_.count(key))
+            return replies_[key];
+
+        return { 404, "{\"error\":\"No reply for DELETE " + url + "\"}" };
+    }
+
     // ── Inspection helpers ─────────────────────
     // Check what the last call sent
     std::string lastMethod() const { return lastMethod_; }
@@ -72,7 +106,8 @@ public:
     int         callCount() const { return callCount_; }
 
     // Reset between tests
-    void reset() {
+    void reset() 
+    {
         lastMethod_ = lastUrl_ = lastBody_ = "";
         callCount_ = 0;
         replies_.clear();
