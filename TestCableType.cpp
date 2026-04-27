@@ -17,6 +17,8 @@
 #include "CableType.hpp"
 #include "CableTypeClient.hpp"
 
+const std::string BASE = "http://reelsense.io";
+
 // ───────────────────────────────────────────────────────────
 // TEST 1 — Happy path
 //
@@ -32,7 +34,7 @@ TEST_CASE("POST valid CableType returns 200") {
     // Tell the mock: when someone POSTs to /cable/type,
     // reply with 201 and an id in the body.
     mock.willReturn(
-        "http://reelsense.io/cable/type",
+        "POST", BASE + "/cable/type",
         200,
         R"({ "id": "CT-NEW-001", "identifier": "CT-XLPE-3x240" })"
     );
@@ -61,7 +63,7 @@ TEST_CASE("POST with empty identifier returns 400") {
     // The mock simulates what the real server would reply
     // when it detects a missing identifier.
     mock.willReturn(
-        "http://reelsense.io/cable/type",
+        "POST", BASE + "/cable/type",
         400,
         R"({ "error": "identifier is required" })"
     );
@@ -89,7 +91,7 @@ TEST_CASE("POST with zero conductors returns 400") {
     CableTypeClient client(mock);
 
     mock.willReturn(
-        "http://reelsense.io/cable/type",
+        "POST", BASE + "/cable/type",
         400,
         R"({ "error": "conductors must be greater than 0" })"
     );
@@ -102,4 +104,96 @@ TEST_CASE("POST with zero conductors returns 400") {
 
     // STEP 3 — ASSERT
     CHECK( result.status == 400 );
+}
+
+TEST_CASE("GET existing CableType returns 200") {
+ 
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+ 
+    // The server returns the cable when asked for CT-001
+    mock.willReturn("GET", BASE + "/cable/type/CT-001",
+        200, R"({
+            "id"         : "CT-001",
+            "identifier" : "CT-XLPE-3x240",
+            "catid"      : "CAT-001",
+            "conductors" : 3,
+            "voltage"    : 11000.0
+        })");
+ 
+    // ACT
+    Response result = client.getById("CT-001");
+ 
+    // ASSERT
+    CHECK( result.status == 200 );
+}
+ 
+TEST_CASE("GET returns the correct cable data in body") {
+ 
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+ 
+    mock.willReturn("GET", BASE + "/cable/type/CT-001",
+        200, R"({ "id": "CT-001", "identifier": "CT-XLPE-3x240" })");
+ 
+    // ACT
+    Response result = client.getById("CT-001");
+ 
+    // ASSERT — check body contains the expected identifier
+    CHECK( result.status == 200 );
+    CHECK( result.body.find("CT-XLPE-3x240") != std::string::npos );
+}
+ 
+TEST_CASE("GET uses the correct URL with the id") {
+ 
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+ 
+    mock.willReturn("GET", BASE + "/cable/type/CT-001",
+        200, R"({ "id": "CT-001" })");
+ 
+    // ACT
+    client.getById("CT-001");
+ 
+    // ASSERT — verify the client built the right URL
+    CHECK( mock.lastMethod() == "GET" );
+    CHECK( mock.lastUrl()    == BASE + "/cable/type/CT-001" );
+}
+ 
+TEST_CASE("GET non-existent CableType returns 404") {
+ 
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+ 
+    // The server replies 404 when the id does not exist
+    mock.willReturn("GET", BASE + "/cable/type/DOES-NOT-EXIST",
+        404, R"({ "error": "cable type not found" })");
+ 
+    // ACT
+    Response result = client.getById("DOES-NOT-EXIST");
+ 
+    // ASSERT
+    CHECK( result.status == 404 );
+    CHECK( result.body.find("not found") != std::string::npos );
+}
+ 
+TEST_CASE("GET sends no request body") {
+ 
+    // GET must never send a body — the server would reject it.
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+ 
+    mock.willReturn("GET", BASE + "/cable/type/CT-001",
+        200, R"({ "id": "CT-001" })");
+ 
+    // ACT
+    client.getById("CT-001");
+ 
+    // ASSERT — lastBody() must be empty for a GET
+    CHECK( mock.lastBody() == "" );
 }

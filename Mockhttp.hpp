@@ -28,40 +28,59 @@ public:
     // Register a fixed reply for a URL
     // Example:
     //   mock.willReturn("/cable/type", 201, "{\"id\":\"123\"}");
-    void willReturn(const std::string& url, int status, const std::string& body) {
-        replies_[url] = { status, body };
+    void willReturn(const std::string& method, const std::string& url, int status, const std::string& body) {
+        replies_[method + " " + url] = { status, body };
     }
 
     // Simulate a POST request.
     // Saves what was sent, then returns the registered reply.
     Response post(const std::string& url, const std::string& body) {
+        lastMethod_ = "POST";
         lastUrl_  = url;
         lastBody_ = body;
         callCount_++;
 
         // If we have a reply registered for this url, return it.
         // Otherwise return a generic 404.
-        if (replies_.count(url))
-            return replies_[url];
+        const std::string key = "POST " + url;
+        if (replies_.count(key))
+            return replies_[key];
 
         return { 404, "{\"error\":\"No reply registered for " + url + "\"}" };
     }
 
+    // Simulate a GET request.
+    // GET has no body — just a URL.
+    Response get(const std::string& url) {
+        lastMethod_ = "GET";
+        lastUrl_    = url;
+        lastBody_   = "";       // GET sends no body
+        callCount_++;
+ 
+        const std::string key = "GET " + url;
+        if (replies_.count(key))
+            return replies_[key];
+ 
+        return { 404, "{\"error\":\"No reply for GET " + url + "\"}" };
+    }
+
     // ── Inspection helpers ─────────────────────
     // Check what the last call sent
+    std::string lastMethod() const { return lastMethod_; }
     std::string lastUrl()   const { return lastUrl_; }
     std::string lastBody()  const { return lastBody_; }
     int         callCount() const { return callCount_; }
 
     // Reset between tests
     void reset() {
-        lastUrl_ = lastBody_ = "";
+        lastMethod_ = lastUrl_ = lastBody_ = "";
         callCount_ = 0;
         replies_.clear();
     }
 
 private:
     std::map<std::string, Response> replies_;
+    std::string lastMethod_;
     std::string lastUrl_;
     std::string lastBody_;
     int         callCount_ = 0;

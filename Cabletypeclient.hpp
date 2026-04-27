@@ -27,6 +27,11 @@ public:
         return http_.post(BASE_URL + ENDPOINT, rawBody);
     }
 
+    // GET /cable/type/{id} — fetch one cable type by its id
+    Response getById(const std::string& id) {
+        return http_.get(BASE_URL + ENDPOINT + "/" + id);
+    }
+
 private:
     MockHttp& http_;
 };
