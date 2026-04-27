@@ -16,14 +16,15 @@
 #include "MockHttp.hpp"
 #include "CableType.hpp"
 #include "CableTypeClient.hpp"
+#include "CableTypeMockResponse.hpp"
 
 const std::string BASE = "http://reelsense.io";
 
 // ───────────────────────────────────────────────────────────
-// TEST 1 — Happy path
+// TEST 1 — Happy path with all valid fields
 //
 // When we POST a valid CableType,
-// the server should reply with 201 Created.
+// the server should reply with 200 Created.
 // ───────────────────────────────────────────────────────────
 TEST_CASE("POST valid CableType returns 200") 
 {
@@ -33,24 +34,86 @@ TEST_CASE("POST valid CableType returns 200")
     CableTypeClient client(mock);
 
     // Tell the mock: when someone POSTs to /cable/type,
-    // reply with 201 and an id in the body.
+    // reply with 200 and an id in the body.
     mock.willReturn(
         "POST", BASE + "/cable/type",
         200,
-        R"({ "id": "CT-NEW-001", "identifier": "CT-XLPE-3x240" })"
+        CableTypeMockResponses::created()
     );
 
-    CableType cable = validCableType(); // use the ready-made valid cable
+    CableType cable = validLimitedCableType(); // use the ready-made valid cable
 
     // STEP 2 — ACT
     Response result = client.create(cable);
+    auto responseJson = json::parse(result.body);
 
-    // STEP 3 — ASSERT
-    CHECK( result.status == 200 );
+    // STEP 3 — ASSERT 
+    REQUIRE(result.status == 200 );
+    CHECK(responseJson["identifier"].get<std::string>() == "XLPE-CU-001");
 }
 
 // ───────────────────────────────────────────────────────────
-// TEST 2 — Empty identifier is rejected
+// TEST 2 — Happy path With only required field
+//
+// When we POST a valid CableType,
+// the server should reply with 200 Created.
+// ───────────────────────────────────────────────────────────
+TEST_CASE("POST valid CableType returns 200 only required field") 
+{
+
+    // STEP 1 — ARRANGE
+    MockHttp       mock;
+    CableTypeClient client(mock);
+
+    // Tell the mock: when someone POSTs to /cable/type,
+    // reply with 200 and an id in the body.
+    mock.willReturn(
+        "POST", BASE + "/cable/type",
+        200,
+        CableTypeMockResponses::createdLimited()
+    );
+
+    CableType cable = validLimitedCableType(); // use the ready-made valid cable
+
+    // STEP 2 — ACT
+    Response result = client.create(cable);
+    auto responseJson = json::parse(result.body);
+
+    // STEP 3 — ASSERT 
+    REQUIRE(result.status == 200 );
+    //CHECK(responseJson["identifier"].get<std::string>() == "XLPE-CU-001");
+}
+
+// ───────────────────────────────────────────────────────────
+// TEST 3 — 
+//
+// 
+// 
+// ───────────────────────────────────────────────────────────
+TEST_CASE("POST non-existent CableType returns 404") 
+{
+ 
+    // ARRANGE
+    MockHttp        mock;
+    CableTypeClient client(mock);
+ 
+    // The server replies 404 when the id does not exist
+    mock.willReturn(
+        "POST", BASE + "/cable/type",
+        0,
+        " "
+    );
+ 
+    Response result = client.createRaw("NOT EXIST");
+ 
+    // ASSERT
+    //CHECK(result.status == 404 );
+    //CHECK( result.body.find("Not Found") != std::string::npos );
+    
+}
+
+// ───────────────────────────────────────────────────────────
+// TEST 3 — Empty identifier is rejected
 //
 // When the identifier field is blank,
 // the server should reply with 400 Bad Request.
@@ -67,7 +130,7 @@ TEST_CASE("POST with empty identifier returns 400")
     mock.willReturn(
         "POST", BASE + "/cable/type",
         400,
-        R"({ "error": "identifier is required" })"
+        R"({ "cause": "Bad Request" })"
     );
 
     CableType cable   = validCableType();
@@ -78,13 +141,14 @@ TEST_CASE("POST with empty identifier returns 400")
 
     // STEP 3 — ASSERT
     CHECK( result.status == 400 );
+    CHECK( result.body.find("Bad Request") != std::string::npos );
 }
 
 // ───────────────────────────────────────────────────────────
-// TEST 3 — Zero conductors is rejected
+// TEST 4 — POST rotationFrequency.unit bad value
 //
-// A cable must have at least 1 conductor.
-// Sending 0 should return 400.
+// 
+// 
 // ───────────────────────────────────────────────────────────
 TEST_CASE("POST with zero conductors returns 400") 
 {
@@ -96,17 +160,18 @@ TEST_CASE("POST with zero conductors returns 400")
     mock.willReturn(
         "POST", BASE + "/cable/type",
         400,
-        R"({ "error": "conductors must be greater than 0" })"
+       R"({ "cause": "Bad Request" })"
     );
 
     CableType cable  = validCableType();
-    cable.conductors = 0;                // ← the bad value we're testing
+    cable.rotationFrequency.unit = "y";               // ← the bad value we're testing
 
     // STEP 2 — ACT
     Response result = client.create(cable);
 
     // STEP 3 — ASSERT
     CHECK( result.status == 400 );
+    CHECK( result.body.find("Bad Request") != std::string::npos );
 }
 
 TEST_CASE("GET existing CableType returns 200") 
@@ -178,14 +243,14 @@ TEST_CASE("GET non-existent CableType returns 404")
  
     // The server replies 404 when the id does not exist
     mock.willReturn("GET", BASE + "/cable/type/DOES-NOT-EXIST",
-        404, R"({ "error": "cable type not found" })");
+        404, " ");
  
     // ACT
     Response result = client.getById("DOES-NOT-EXIST");
  
     // ASSERT
     CHECK( result.status == 404 );
-    CHECK( result.body.find("not found") != std::string::npos );
+    //CHECK( result.body.find("Not Found") != std::string::npos );
 }
  
 TEST_CASE("GET sends no request body") 

@@ -28,7 +28,7 @@ public:
 
     // Register a fixed reply for a URL
     // Example:
-    //   mock.willReturn("/cable/type", 201, "{\"id\":\"123\"}");
+    //   mock.willReturn("/cable/type", 200, "{\"id\":\"123\"}");
     void willReturn(const std::string& method, const std::string& url, int status, const std::string& body) 
     {
         replies_[method + " " + url] = { status, body };
@@ -49,7 +49,7 @@ public:
         if (replies_.count(key))
             return replies_[key];
 
-        return { 404, "{\"error\":\"No reply registered for " + url + "\"}" };
+        return { 404, "{\"cause\":\"Not Found \"}"};
     }
 
     // Simulate a GET request.
