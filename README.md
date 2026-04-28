@@ -31,7 +31,6 @@ cmake --build build
 
 Follow these steps run the test
 
-```bash
 # move to build directory and run the test binary created
 cd build
 ./cable_tests -v normal --success
