@@ -17,13 +17,21 @@ FetchContent_Declare(nlohmann_json
 
 FetchContent_MakeAvailable(Catch2 nlohmann_json)
 
+# =============================================================================
+# Shared include path
+# =============================================================================
+set(COMMON_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/Mock)
+
+# =============================================================================
+# Automatically find all .cpp files in the Test directory
+# =============================================================================
+file(GLOB TEST_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/Test/*.cpp")
+
 # ── Build the test binary ─────────────────────
-add_executable(cable_tests
-    TestCableType.cpp
-)
+add_executable(cable_tests ${TEST_SOURCES})
 
 target_include_directories(cable_tests PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${COMMON_INCLUDES}
 )
 
 target_link_libraries(cable_tests PRIVATE
