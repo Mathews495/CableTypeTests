@@ -35,6 +35,17 @@ public:
         return http_.get(BASE_URL + ENDPOINT + "/" + id);
     }
 
+    // GET /cable/?limit=value
+    Response getList(int limit) 
+    {
+        const std::string url = BASE_URL
+                              + ENDPOINT
+                              + "/?limit="
+                              + std::to_string(limit);
+ 
+        return http_.get(url);
+    }
+
     // PUT /cable/type/{id} — update an existing cable type
     Response update(const std::string& id, const CableType& cable) 
     {

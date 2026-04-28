@@ -80,7 +80,7 @@ public:
         if (replies_.count(key))
             return replies_[key];
 
-        return { 404, "{\"error\":\"No reply for PUT " + url + "\"}" };
+        return { 404, "{\"cause\":\"Not Found""\"}" };
     }
 
     // Simulate a DELETE request.
